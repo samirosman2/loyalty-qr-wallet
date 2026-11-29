@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function SignOutButton({ beforeSignOut }: { beforeSignOut?: () => Promise<void> }) {
+export default function SignOutButton({ beforeSignOut, className }: { beforeSignOut?: () => Promise<void>; className?: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,7 +23,7 @@ export default function SignOutButton({ beforeSignOut }: { beforeSignOut?: () =>
     }
   }
   return <div>
-    <button disabled={busy} onClick={() => void signOut()} className="rounded-xl border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 disabled:opacity-50">Sign Out</button>
+    <button disabled={busy} onClick={() => void signOut()} className={className ?? "rounded-xl border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 disabled:opacity-50"}>Sign Out</button>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
   </div>;
 }

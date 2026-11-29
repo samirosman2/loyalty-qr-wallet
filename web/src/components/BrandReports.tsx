@@ -10,9 +10,9 @@ type Customer = { id: string; full_name: string; email: string | null; card_code
 type Transaction = { id: string; created_at: string; branch_name: string; customer_name: string; bill_reference: string | null; purchase_amount: string | null; currency: string | null; type: string; points_delta: number; processed_by: string | null; performed_by: string | null };
 type Event = { id: string; created_at: string; kind: string; branch_name: string | null; bill_reference: string | null; purchase_amount: string | null; currency: string | null; type: string | null; points_delta: number | null; voucher_description: string | null };
 type Page<T> = { rows: T[]; count: number; page: number };
-const input = "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm";
-const button = "rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
-const panel = "rounded-2xl bg-white p-5 shadow-sm ring-1 ring-zinc-200";
+const input = "mt-1 w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm";
+const button = "brand-primary rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50";
+const panel = "brand-report rounded-2xl border border-gray-200 bg-white p-6 shadow-xs";
 const base = { shop_id: "", from: "", to: "" };
 
 function query(filters: object, page: number) {
@@ -69,7 +69,7 @@ function CustomerLedger({ customer, filters }: { customer: Customer; filters: Cu
   </div>;
 }
 
-function CustomerAnalytics({ shops }: { shops: Branch[] }) {
+export function CustomerAnalytics({ shops }: { shops: Branch[] }) {
   const [filters, setFilters] = useState<CustomerFilters>({ ...base, min_visits: "", min_spend: "", q: "" });
   const [applied, setApplied] = useState(filters);
   const [page, setPage] = useState(0);
@@ -95,7 +95,7 @@ function CustomerAnalytics({ shops }: { shops: Branch[] }) {
   </section>;
 }
 
-function AccountingLedger({ shops }: { shops: Branch[] }) {
+export function AccountingLedger({ shops }: { shops: Branch[] }) {
   const [filters, setFilters] = useState<TransactionFilters>({ ...base, bill_reference: "", type: "" });
   const [applied, setApplied] = useState(filters);
   const [page, setPage] = useState(0);
@@ -126,7 +126,7 @@ function AccountingLedger({ shops }: { shops: Branch[] }) {
     {(error || exportError) && <p role="alert" className="mt-3 text-red-700">{error || exportError}</p>}
     {!data && !error && <p className="mt-3">Loading transactions…</p>}
     {data && <><div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{["Timestamp (UTC)", "Branch", "Customer", "Bill reference", "Amount", "Type", "Points", "Processed by"].map((title) => <th key={title} className="p-2">{title}</th>)}</tr></thead><tbody>
-      {data.rows.map((row) => <tr key={row.id} className="border-t border-zinc-100"><td className="whitespace-nowrap p-2">{row.created_at}</td><td className="p-2">{row.branch_name}</td><td className="p-2">{row.customer_name}</td><td className="p-2">{row.bill_reference ?? "—"}</td><td className="p-2">{row.purchase_amount === null ? "—" : `${row.purchase_amount} ${row.currency ?? ""}`}</td><td className="p-2">{row.type}</td><td className="p-2">{row.points_delta}</td><td className="p-2">{row.processed_by ?? row.performed_by ?? "—"}</td></tr>)}
+      {data.rows.map((row) => <tr key={row.id} className="border-t border-zinc-100"><td className="whitespace-nowrap p-2">{row.created_at}</td><td className="p-2">{row.branch_name}</td><td className="p-2">{row.customer_name}</td><td className="p-2">{row.bill_reference ?? "—"}</td><td className="p-2">{row.purchase_amount === null ? "—" : `${row.purchase_amount} ${row.currency ?? ""}`}</td><td className="p-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700"><span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--brand-secondary)" }} />{row.type}</span></td><td className="p-2">{row.points_delta}</td><td className="p-2">{row.processed_by ?? row.performed_by ?? "—"}</td></tr>)}
     </tbody></table>{!data.rows.length && <p className="p-2 text-sm text-zinc-500">No matching transactions.</p>}</div><Pagination page={page} count={data.count} setPage={setPage} /></>}
   </section>;
 }

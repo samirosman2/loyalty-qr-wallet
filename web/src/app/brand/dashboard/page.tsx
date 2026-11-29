@@ -13,7 +13,7 @@ async function DashboardContent() {
   if (!member) redirect("/merchant/select-brand");
   if (member.role !== "owner" || member.loyalty_brands.owner_user_id !== user.id) redirect("/merchant/scan");
   if (!member.loyalty_brands.onboarding_completed) redirect("/brand/setup");
-  return <BrandDashboard />;
+  return <BrandDashboard ownerEmail={user.email ?? ""} />;
 }
 
 export default function BrandDashboardPage() {
