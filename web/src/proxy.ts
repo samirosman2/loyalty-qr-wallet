@@ -10,7 +10,9 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      ...(request.nextUrl.pathname.startsWith("/merchant/") ||
+      ...(request.nextUrl.pathname === "/" ||
+      request.nextUrl.pathname === "/merchant" ||
+      request.nextUrl.pathname.startsWith("/merchant/") ||
       request.nextUrl.pathname.startsWith("/brand/") ||
       request.nextUrl.pathname.startsWith("/api/merchant/") ||
       request.nextUrl.pathname.startsWith("/api/brand/") ||
@@ -35,5 +37,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/merchant/:path*", "/brand/:path*", "/api/brand/:path*", "/api/cards/:path*", "/api/vouchers/:path*", "/api/transactions", "/api/merchant/:path*", "/join/:path*", "/card/:path*", "/api/customers/signup", "/api/customer/consents"],
+  matcher: ["/", "/merchant/:path*", "/brand/:path*", "/api/brand/:path*", "/api/cards/:path*", "/api/vouchers/:path*", "/api/transactions", "/api/merchant/:path*", "/join/:path*", "/card/:path*", "/api/customers/signup", "/api/customer/consents"],
 };

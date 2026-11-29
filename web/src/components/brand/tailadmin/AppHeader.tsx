@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import SignOutButton from "@/components/SignOutButton";
 import Icon from "./Icons";
 import { sections, type Section } from "./AppSidebar";
@@ -19,7 +18,7 @@ export default function AppHeader({ active, plan, email, collapsed, onToggle, on
       <button type="button" onClick={onNewManager} className="hidden items-center gap-1 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 xl:flex"><Icon name="plus" className="h-4 w-4" /> Add Manager</button>
       <details className="relative">
         <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl p-1.5 hover:bg-gray-50"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-700">{(email || "O").slice(0, 1).toUpperCase()}</span><span className="hidden text-sm font-medium text-gray-700 md:block">Owner</span><span aria-hidden="true" className="text-gray-400">⌄</span></summary>
-        <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-gray-200 bg-white p-3 shadow-lg"><p className="px-2 text-sm font-semibold text-gray-900">Brand Owner</p><p className="mb-3 truncate px-2 text-xs text-gray-500">{email}</p><Link href="/merchant/select-brand" className="block rounded-lg px-2 py-2 text-sm text-gray-600 hover:bg-gray-50">Switch brand</Link><SignOutButton className="w-full rounded-lg px-2 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50" /></div>
+        <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-gray-200 bg-white p-3 shadow-lg"><p className="px-2 text-sm font-semibold text-gray-900">Brand Owner</p><p className="mb-3 truncate px-2 text-xs text-gray-500">{email}</p><SignOutButton className="w-full rounded-lg px-2 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50" /></div>
       </details>
     </div>
   </header>;

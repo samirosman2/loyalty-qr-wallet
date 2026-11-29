@@ -10,7 +10,7 @@ async function DashboardContent() {
   const user = await getAuthenticatedUser();
   if (!user) redirect("/merchant/login");
   const member = await getActiveMembership(user.id);
-  if (!member) redirect("/merchant/select-brand");
+  if (!member) redirect("/merchant/dashboard");
   if (member.role !== "owner" || member.loyalty_brands.owner_user_id !== user.id) redirect("/merchant/scan");
   if (!member.loyalty_brands.onboarding_completed) redirect("/brand/setup");
   return <BrandDashboard ownerEmail={user.email ?? ""} />;

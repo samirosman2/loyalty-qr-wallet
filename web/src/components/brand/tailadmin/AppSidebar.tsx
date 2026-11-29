@@ -42,7 +42,6 @@ export default function AppSidebar({ brand, active, onSelect, collapsed, mobileO
         <div className={`mt-8 border-t border-gray-100 pt-5 ${compact ? "" : "px-3"}`}>
           <p className={`text-xs font-semibold tracking-wider text-gray-400 ${compact ? "text-center" : ""}`}>{compact ? "···" : "QUICK LINKS"}</p>
           <Link href="/merchant/scan" title={compact ? "Open POS scanner" : undefined} className={`mt-3 flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-gray-600 hover:bg-gray-100 ${compact ? "justify-center" : ""}`}><Icon name="scan" /><span className={compact ? "sr-only" : ""}>Open POS scanner</span></Link>
-          <Link href="/merchant/select-brand" title={compact ? "Switch brand" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-gray-600 hover:bg-gray-100 ${compact ? "justify-center" : ""}`}><Icon name="switch" /><span className={compact ? "sr-only" : ""}>Switch brand</span></Link>
         </div>
       </nav>
     </>;

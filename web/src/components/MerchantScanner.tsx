@@ -220,21 +220,19 @@ export default function MerchantScanner({ canAccessDashboard }: { canAccessDashb
         {canAccessDashboard && <Link href="/merchant/dashboard" className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white">
           Dashboard
         </Link>}
-        <Link href="/merchant/select-brand" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700">
-          Switch brand
-        </Link>
         <SignOutButton beforeSignOut={stopScanner} />
         </div>
       </div>
 
       <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-zinc-200">
-        <label htmlFor="active-branch" className="block text-sm font-medium text-zinc-700">Active branch</label>
+        {canAccessDashboard ? <label htmlFor="active-branch" className="block text-sm font-medium text-zinc-700">Active branch</label> :
+          <p className="block text-sm font-medium text-zinc-700">Active branch</p>}
         {canAccessDashboard ? <select id="active-branch" value={shopId} disabled={scanning || loadingCard || submitting || shops.length === 0}
           onChange={(event) => { setShopId(event.target.value); setData(null); setMessage(null); loadedCodeRef.current = null; }}
           className="w-full rounded-xl border border-zinc-300 px-4 py-3 text-base">
           {shops.length === 0 && <option value="">No active branches available</option>}
           {shops.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}</option>)}
-        </select> : <p id="active-branch" className="text-sm text-zinc-700">{shops.find((shop) => shop.id === shopId)?.name ?? "No active assigned branch"}</p>}
+        </select> : <p className="inline-flex rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium text-zinc-700">{shops.find((shop) => shop.id === shopId)?.name ?? "No active assigned branch"}</p>}
         <div id={SCANNER_ID} className={scanning ? "overflow-hidden rounded-xl" : "hidden"} />
         <button
           type="button"

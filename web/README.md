@@ -21,8 +21,8 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 Before deploying brand creation, apply [`merchant_brand_creation.sql`](../merchant_brand_creation.sql)
 to the Supabase database. It expects the existing `loyalty_brands`, `brand_members`,
 and `shops` brand and active-branch columns. The function is restricted to the service
-role and creates the brand, owner membership and first branch atomically. Existing
-unbranded shops remain visible; newly created brands use their first branch's name.
+role and creates the brand, owner membership and first branch atomically. Newly
+created brands use their first branch's name.
 
 For shared brand points, pause point transactions and apply
 [`brand_point_events.sql`](../brand_point_events.sql) once before deploying the scan
@@ -57,12 +57,21 @@ RPC. Login writes an audit event for each membership, or one unbranded event whe
 there are none. Login fails if audit logging fails. The application does not
 automatically audit authentication performed outside its merchant login route.
 
-Merchants with multiple owner or manager memberships select a brand after login;
-cashier-only accounts are denied access. New merchants create a brand and first
-branch in the merchant dashboard, then complete onboarding. Managers can scan only
-at their assigned branch and cannot open brand administration. The active-brand
-cookie is checked against current membership on every protected request. Existing
-unbranded shops remain available to their owners.
+Apply [`slice2f_single_brand_per_user.sql`](../slice2f_single_brand_per_user.sql)
+after Slice 2E and before deploying the single-brand flow. The migration stops if
+any user has more than one active membership; an administrator must reconcile
+those memberships without losing needed access before retrying. It does not change
+or remove memberships. The partial unique index prevents concurrent creation or
+activation of a second active membership.
+
+Merchant access resolves the sole active membership directly, without a brand
+selection cookie. Multiple active memberships fail closed, including before the
+migration; inactive-only and cashier-only accounts are denied access. New merchants
+create a brand and first branch in the merchant dashboard, then complete onboarding.
+Managers can scan only at their assigned branch and cannot open brand administration.
+Existing unbranded shops remain available to their owners only while they have no
+brand membership. A signed-in merchant visiting `/` is routed to their workspace;
+other visitors retain the customer wallet landing page.
 
 Brand setup accepts an HTTPS logo URL rather than uploading files. A public URL
 from the `brand-assets` Supabase Storage bucket can be used; provisioning the

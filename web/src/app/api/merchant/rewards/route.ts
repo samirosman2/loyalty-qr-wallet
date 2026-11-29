@@ -31,10 +31,11 @@ async function ownsShop(shopId: string, userId: string) {
   if (!data) return { exists: false, owned: false, error: null };
   const active = await getActiveMembership(userId);
   if (!data.brand_id) {
-    const allowed = active ? active.role === "owner" : (await getMemberships(userId)).length === 0;
+    const allowed = !active && (await getMemberships(userId)).length === 0;
     return { exists: true, owned: allowed && data.owner_user_id === userId, error: null };
   }
-  return { exists: true, owned: active?.role === "owner" && active.brand_id === data.brand_id, error: null };
+  return { exists: true, owned: active?.role === "owner" && active.brand_id === data.brand_id &&
+    active.loyalty_brands.owner_user_id === userId, error: null };
 }
 
 export async function POST(request: Request) {

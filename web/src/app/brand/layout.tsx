@@ -9,7 +9,7 @@ async function OwnerOnly({ children }: { children: React.ReactNode }) {
   const user = await getAuthenticatedUser();
   if (!user) redirect("/merchant/login");
   const membership = await getActiveMembership(user.id);
-  if (!membership) redirect("/merchant/select-brand");
+  if (!membership) redirect("/merchant/dashboard");
   if (membership.role !== "owner" || membership.loyalty_brands.owner_user_id !== user.id) redirect("/merchant/scan");
   return children;
 }

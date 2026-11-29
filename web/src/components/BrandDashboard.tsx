@@ -173,7 +173,7 @@ export default function BrandDashboard({ ownerEmail }: { ownerEmail: string }) {
             {(["primary_color", "secondary_color"] as const).map((name) => <label key={name} className="text-sm font-medium capitalize text-gray-700">{name.replace("_", " ")}<input name={name} type="color" defaultValue={brand[name] || "#111827"} className="mt-2 block h-10 w-20" /></label>)}
             <label className="text-sm font-medium text-gray-700 sm:col-span-2">Upload logo (PNG, JPEG or WebP, max 2 MB)<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className={input} /></label><div className="sm:col-span-2"><button disabled={busy} className={primary}>Save settings</button></div>
           </form></div>
-          <details className={`${panel} p-6`}><summary className="cursor-pointer font-semibold">Rewards, sign-up QR and additional brands</summary><MerchantDashboard /></details>
+          <details className={`${panel} p-6`}><summary className="cursor-pointer font-semibold">Rewards and sign-up QR</summary><MerchantDashboard brandToolsOnly /></details>
         </section>
       </main>
     </div>

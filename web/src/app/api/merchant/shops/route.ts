@@ -26,7 +26,9 @@ export async function GET(request: Request) {
   const memberships = await getMemberships(user.id);
   const active = await getActiveMembership(user.id);
   const scanMode = new URL(request.url).searchParams.get("mode") === "scan";
-  if ((memberships.length && !active) || active?.role === "cashier" || (active?.role === "manager" && !scanMode)) {
+  if ((memberships.length && !active) || active?.role === "cashier" ||
+      (active?.role === "owner" && active.loyalty_brands.owner_user_id !== user.id) ||
+      (active?.role === "manager" && (!scanMode || !active.assigned_shop_id))) {
     return fail("Forbidden.", 403);
   }
   const brandIds = active ? [active.brand_id] : [];
@@ -52,7 +54,7 @@ export async function GET(request: Request) {
   if (active?.role === "manager") {
     shopQuery = shopQuery.eq("id", active.assigned_shop_id ?? "").eq("brand_id", active.brand_id);
   } else if (active) {
-    shopQuery = shopQuery.or(`brand_id.eq.${active.brand_id},and(brand_id.is.null,owner_user_id.eq.${user.id})`);
+    shopQuery = shopQuery.eq("brand_id", active.brand_id);
   } else {
     shopQuery = shopQuery.eq("owner_user_id", user.id).is("brand_id", null);
   }
@@ -84,7 +86,8 @@ export async function POST(request: Request) {
     if (!user) return fail("Unauthorized.", 401);
     const memberships = await getMemberships(user.id);
     const active = await getActiveMembership(user.id);
-    if ((memberships.length && !active) || (active && active.role !== "owner")) return fail("Forbidden.", 403);
+    if ((memberships.length && !active) || (active && (active.role !== "owner" ||
+      active.loyalty_brands.owner_user_id !== user.id))) return fail("Forbidden.", 403);
 
     let body: unknown;
     try {
@@ -109,6 +112,7 @@ export async function POST(request: Request) {
       return fail("brandId must be a valid UUID.", 400);
     }
     if (brandId !== undefined && brandId !== active?.brand_id) return fail("Forbidden.", 403);
+    if (brandId === undefined && active) return fail("Your account already belongs to a brand.", 409);
 
     const slug = normalizeSlug(rawSlug?.trim() || name);
     const description = rawDescription?.trim();
@@ -134,6 +138,8 @@ export async function POST(request: Request) {
         if (data?.status !== "success" || !data.shop) throw new Error("Unexpected branch creation result.");
         return NextResponse.json({ shop: { ...data.shop, rewards: [], card_count: 0, customer_count: 0 } }, { status: 201 });
       }
+      if (error.code === "23505" && (error.message?.includes("brand_members_one_active_brand_per_user") ||
+        error.details?.includes("(user_id)"))) return fail("Your account already belongs to a brand.", 409);
       if (error.code !== "23505" || !error.details?.includes("(slug)") || attempt === 4) throw error;
     }
     throw new Error("Could not create shop.");

@@ -11,8 +11,9 @@ async function ProtectedScanner() {
   if (!user) redirect("/merchant/login");
   const memberships = await getMemberships(user.id);
   const active = await getActiveMembership(user.id);
-  if (memberships.length && !active) redirect("/merchant/select-brand");
-  if (active?.role === "cashier") redirect("/merchant/login");
+  if (memberships.length && !active) redirect("/merchant/login");
+  if (active?.role === "cashier" || (active?.role === "manager" && !active.assigned_shop_id) ||
+      (active?.role === "owner" && active.loyalty_brands.owner_user_id !== user.id)) redirect("/merchant/login");
   if (active?.role === "owner" && !active.loyalty_brands.onboarding_completed) redirect("/brand/setup");
   return <MerchantScanner canAccessDashboard={active?.role !== "manager"} />;
 }

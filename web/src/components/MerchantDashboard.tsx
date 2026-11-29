@@ -16,14 +16,12 @@ const input =
 const btn = "rounded-xl px-4 py-3 text-base font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
 const card = "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-zinc-200 print:hidden";
 
-export default function MerchantDashboard() {
+export default function MerchantDashboard({ brandToolsOnly = false }: { brandToolsOnly?: boolean }) {
   const router = useRouter();
   const origin = useSyncExternalStore(noopSubscribe, () => window.location.origin, () => "");
   const [shops, setShops] = useState<ShopWithStats[]>([]);
   const [brands, setBrands] = useState<BrandWithStats[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [brandId, setBrandId] = useState("");
-  const [creationMode, setCreationMode] = useState<"brand" | "branch">("brand");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +45,6 @@ export default function MerchantDashboard() {
       setShops(json.shops);
       setBrands(json.brands);
       setSelectedId((current) => current ?? json.shops[0]?.id ?? null);
-      setBrandId((current) => current || json.brands[0]?.id || "");
     }
     setLoading(false);
   }, [handleUnauthorized]);
@@ -78,13 +75,8 @@ export default function MerchantDashboard() {
       }
       if (url.endsWith("/shops") && json.shop) {
         setSelectedId(json.shop.id);
-        if (creationMode === "brand" && json.shop.brand_id) {
-          const selection = await fetch("/api/merchant/select-brand", {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brandId: json.shop.brand_id }),
-          });
-          const result = await selection.json();
-          if (!selection.ok) throw new Error(`Brand created, but could not open setup. Select it from Switch brand. ${result.error ?? ""}`);
-          router.replace(result.redirect);
+        if (json.shop.brand_id) {
+          router.replace("/brand/setup");
           router.refresh();
           return true;
         }
@@ -105,7 +97,6 @@ export default function MerchantDashboard() {
       name: shopName,
       slug: shopSlug || shopName,
       description: shopDescription || undefined,
-      ...(creationMode === "branch" ? { brandId } : {}),
     });
     if (ok) {
       setShopName("");
@@ -144,18 +135,15 @@ export default function MerchantDashboard() {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-md space-y-5 bg-zinc-50 px-4 py-6 print:max-w-none print:bg-white">
-      <header className="flex items-center justify-between print:hidden">
+      {!brandToolsOnly && <header className="flex items-center justify-between print:hidden">
         <h1 className="text-2xl font-bold text-zinc-900">Dashboard</h1>
         <div className="flex gap-2">
-          <Link href="/merchant/select-brand" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700">
-            Switch brand
-          </Link>
           <Link href="/merchant/scan" className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white">
             Scan
           </Link>
           <SignOutButton />
         </div>
-      </header>
+      </header>}
 
       {error && (
         <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 print:hidden">
@@ -166,7 +154,7 @@ export default function MerchantDashboard() {
 
       {brands.length > 0 && (
         <section className={`${card} space-y-3`}>
-          <h2 className="font-semibold text-zinc-900">Your brands</h2>
+          <h2 className="font-semibold text-zinc-900">Your brand</h2>
           {brands.map((brand) => (
             <div key={brand.id}>
               <p className="font-medium text-zinc-900">{brand.name}</p>
@@ -264,41 +252,18 @@ export default function MerchantDashboard() {
         </>
       )}
 
-      <section className={`${card} space-y-3`}>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setCreationMode("brand")} aria-pressed={creationMode === "brand"}
-            className={`${btn} text-sm ${creationMode === "brand" ? "bg-indigo-600 text-white" : "bg-zinc-100 text-zinc-700"}`}>
-            + Create New Brand
-          </button>
-          <button type="button" onClick={() => setCreationMode("branch")} disabled={brands.length === 0}
-            aria-pressed={creationMode === "branch"}
-            className={`${btn} text-sm ${creationMode === "branch" ? "bg-indigo-600 text-white" : "bg-zinc-100 text-zinc-700"}`}>
-            + Add Branch to Brand
-          </button>
-        </div>
-        <h2 className="font-semibold text-zinc-900">{creationMode === "brand" ? "Create a brand and its first branch" : "Add a branch"}</h2>
-        {creationMode === "brand" && <p className="text-sm text-zinc-500">The brand and its first branch will share this name.</p>}
+      {!brandToolsOnly && <section className={`${card} space-y-3`}>
+        <h2 className="font-semibold text-zinc-900">Create a brand and its first branch</h2>
+        <p className="text-sm text-zinc-500">The brand and its first branch will share this name.</p>
         <form onSubmit={createShop} className="space-y-2">
-          {creationMode === "branch" && (
-            <label className="block text-sm font-medium text-zinc-700">
-              Brand
-              <select value={brandId} onChange={(e) => setBrandId(e.target.value)} required className={`${input} mt-1`}>
-                {brands.map((brand) => (
-                  <option key={brand.id} value={brand.id}>
-                    {brand.name} ({brand.plan_tier}, {brand.branch_count} / {brand.max_branches} active branches)
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           <input value={shopName} onChange={(e) => setShopName(e.target.value)} placeholder="Shop name" required aria-label="Shop name" className={input} />
           <input value={shopSlug} onChange={(e) => setShopSlug(e.target.value)} placeholder="URL slug (optional, e.g. test-cafe)" aria-label="Slug" className={input} />
           <input value={shopDescription} onChange={(e) => setShopDescription(e.target.value)} placeholder="Description (optional)" aria-label="Description" className={input} />
-          <button type="submit" disabled={busy || (creationMode === "branch" && !brandId)} className={`${btn} w-full bg-indigo-600 text-white`}>
-            {creationMode === "brand" ? "Create brand" : "Add branch"}
+          <button type="submit" disabled={busy} className={`${btn} w-full bg-indigo-600 text-white`}>
+            Create brand
           </button>
         </form>
-      </section>
+      </section>}
     </main>
   );
 }

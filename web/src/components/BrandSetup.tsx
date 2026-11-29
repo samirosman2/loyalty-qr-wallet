@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
 import { contrastingText } from "@/lib/brand-style";
 import SignOutButton from "@/components/SignOutButton";
@@ -50,7 +49,7 @@ export default function BrandSetup({ name, initial }: { name: string; initial: D
   ] as const;
   return (
     <main className="brand-shell min-h-dvh bg-gray-50 text-gray-900" style={{ "--brand-primary": values.primary_color, "--brand-secondary": values.secondary_color, "--brand-primary-contrast": contrastingText(values.primary_color) } as React.CSSProperties}>
-      <header className="border-b border-gray-200 bg-white"><div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8"><div className="flex min-w-0 items-center gap-3"><span className="brand-primary flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold">{name.slice(0, 1).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-sm font-semibold">{name}</p><p className="text-xs text-gray-500">Brand setup</p></div></div><div className="flex items-center gap-3"><Link href="/merchant/select-brand" className="text-sm font-medium text-gray-600">Switch brand</Link><SignOutButton /></div></div></header>
+      <header className="border-b border-gray-200 bg-white"><div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8"><div className="flex min-w-0 items-center gap-3"><span className="brand-primary flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold">{name.slice(0, 1).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-sm font-semibold">{name}</p><p className="text-xs text-gray-500">Brand setup</p></div></div><SignOutButton /></div></header>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
         <p className="text-xs font-semibold tracking-wider" style={{ color: values.secondary_color }}>BRAND WORKSPACE</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Set up {name}</h1>
