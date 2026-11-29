@@ -35,6 +35,11 @@ body {
   color: var(--brand-primary-contrast);
 }
 
+.brand-shell .brand-secondary {
+  background: var(--brand-secondary);
+  color: var(--brand-secondary-contrast);
+}
+
 .brand-shell :is(input, select, textarea, button, a, summary):focus-visible {
   outline: 2px solid var(--brand-secondary);
   outline-offset: 2px;
@@ -62,4 +67,21 @@ body {
 
 .brand-shell .brand-report :is(button.text-indigo-700, button.text-indigo-700:hover) {
   color: var(--brand-secondary);
+}
+
+@media print {
+  body:has(.rewards-qr-print) * {
+    visibility: hidden;
+  }
+  body:has(.rewards-qr-print) .rewards-qr-print,
+  body:has(.rewards-qr-print) .rewards-qr-print * {
+    visibility: visible;
+  }
+  .rewards-qr-print {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border: 0;
+    box-shadow: none;
+  }
 }

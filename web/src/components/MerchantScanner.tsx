@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Html5Qrcode } from "html5-qrcode";
 import SignOutButton from "@/components/SignOutButton";
+import BrandMark from "@/components/brand/tailadmin/BrandMark";
+import type { BrandTheme } from "@/lib/brand";
+import { contrastingText } from "@/lib/brand-style";
 import type { Customer, CustomerVoucher, LoyaltyCard, PointTransaction, Reward, Shop } from "@/types/loyalty";
 
 interface CardData {
@@ -18,7 +21,7 @@ interface CardData {
 
 const SCANNER_ID = "qr-reader";
 
-export default function MerchantScanner({ canAccessDashboard }: { canAccessDashboard: boolean }) {
+export default function MerchantScanner({ canAccessDashboard, brand }: { canAccessDashboard: boolean; brand: BrandTheme | null }) {
   const router = useRouter();
   const [manualCode, setManualCode] = useState("");
   const [data, setData] = useState<CardData | null>(null);
@@ -210,35 +213,50 @@ export default function MerchantScanner({ canAccessDashboard }: { canAccessDashb
   const purchaseValid = /^(?:0|[1-9]\d{0,7})(?:\.\d{1,2})?$/.test(normalizedAmount) &&
     Number(normalizedAmount) > 0 && !!billReference.trim() && billReference.trim().length <= 200;
   const active = data?.card.status === "active";
-  const btn = "rounded-xl px-4 py-3 text-base font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+  const btn = "rounded-xl border border-gray-300 px-4 py-3 text-base font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
+  const primaryColor = brand?.primary_color ?? "#111827";
+  const secondaryColor = brand?.secondary_color ?? "#2563eb";
+  const theme = {
+    "--brand-primary": primaryColor, "--brand-secondary": secondaryColor,
+    "--brand-primary-contrast": contrastingText(primaryColor), "--brand-secondary-contrast": contrastingText(secondaryColor),
+  } as CSSProperties;
+  const brandName = brand?.name ?? "Loyalty";
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-md space-y-5 bg-zinc-50 px-4 py-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-zinc-900">Scan loyalty card</h1>
-        <div className="flex gap-2">
-        {canAccessDashboard && <Link href="/merchant/dashboard" className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white">
+    <main className="brand-shell min-h-dvh bg-gray-50 px-4 py-6" style={theme}>
+      <div className="mx-auto w-full max-w-md space-y-5">
+      <header className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <BrandMark name={brandName} logoUrl={brand?.logo_url ?? null} className="h-12 w-12" />
+            <div className="min-w-0"><p className="truncate font-semibold text-gray-900">{brandName}</p><h1 className="text-sm text-gray-500">Scan loyalty card</h1></div>
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+        {canAccessDashboard && <Link href="/merchant/dashboard" className="brand-primary rounded-xl border border-gray-300 px-3 py-2 text-sm font-medium">
           Dashboard
         </Link>}
-        <SignOutButton beforeSignOut={stopScanner} />
+        <SignOutButton beforeSignOut={stopScanner} className="rounded-xl border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50" />
+          </div>
         </div>
-      </div>
-
-      <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-zinc-200">
+        <div className="mt-4">
         {canAccessDashboard ? <label htmlFor="active-branch" className="block text-sm font-medium text-zinc-700">Active branch</label> :
           <p className="block text-sm font-medium text-zinc-700">Active branch</p>}
         {canAccessDashboard ? <select id="active-branch" value={shopId} disabled={scanning || loadingCard || submitting || shops.length === 0}
           onChange={(event) => { setShopId(event.target.value); setData(null); setMessage(null); loadedCodeRef.current = null; }}
-          className="w-full rounded-xl border border-zinc-300 px-4 py-3 text-base">
+          className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-base">
           {shops.length === 0 && <option value="">No active branches available</option>}
           {shops.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}</option>)}
-        </select> : <p className="inline-flex rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium text-zinc-700">{shops.find((shop) => shop.id === shopId)?.name ?? "No active assigned branch"}</p>}
+        </select> : <p className="mt-2 inline-flex rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">{shops.find((shop) => shop.id === shopId)?.name ?? "No active assigned branch"}</p>}
+        </div>
+      </header>
+
+      <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
         <div id={SCANNER_ID} className={scanning ? "overflow-hidden rounded-xl" : "hidden"} />
         <button
           type="button"
           disabled={!shopId || loadingCard || submitting}
           onClick={() => (scanning ? void stopScanner() : setScanning(true))}
-          className={`${btn} w-full bg-zinc-900 text-white`}
+          className={`${btn} brand-primary w-full`}
         >
           {scanning ? "Stop camera" : "Scan with camera"}
         </button>
@@ -256,9 +274,9 @@ export default function MerchantScanner({ canAccessDashboard }: { canAccessDashb
             autoCapitalize="characters"
             autoCorrect="off"
             aria-label="Card code"
-            className="min-w-0 flex-1 rounded-xl border border-zinc-300 px-4 py-3 font-mono text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+            className="min-w-0 flex-1 rounded-xl border border-gray-200 px-4 py-3 font-mono text-base"
           />
-          <button type="submit" disabled={loadingCard || submitting || !shopId || !manualCode.trim()} className={`${btn} bg-indigo-600 text-white`}>
+          <button type="submit" disabled={loadingCard || submitting || !shopId || !manualCode.trim()} className={`${btn} brand-secondary`}>
             {loadingCard ? "…" : "Load Card"}
           </button>
         </form>
@@ -277,18 +295,18 @@ export default function MerchantScanner({ canAccessDashboard }: { canAccessDashb
 
       {data && (
         <>
-          <section className="rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 p-5 text-white">
-            <p className="text-sm text-indigo-100">{data.shop.name}</p>
-            <p className="text-xl font-semibold">{data.customer.full_name}</p>
-            <p className="mt-3 text-4xl font-bold tabular-nums">
-              {data.card.points_balance} <span className="text-base font-normal text-indigo-100">points</span>
+          <section className="rounded-2xl border-2 bg-white p-5 shadow-xs ring-1 ring-gray-300" style={{ borderColor: primaryColor }}>
+            <p className="text-sm text-gray-500">{data.shop.name}</p>
+            <p className="text-xl font-semibold text-gray-900">{data.customer.full_name}</p>
+            <p className="mt-3 text-4xl font-bold tabular-nums text-gray-900">
+              {data.card.points_balance} <span className="text-base font-normal text-gray-500">points</span>
             </p>
             {!active && (
-              <p className="mt-2 text-sm font-medium capitalize text-amber-200">Card is {data.card.status}</p>
+              <p className="mt-2 text-sm font-medium capitalize text-amber-700">Card is {data.card.status}</p>
             )}
           </section>
 
-          <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-zinc-200">
+          <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
             <h2 className="font-semibold text-zinc-900">Add points</h2>
             <label className="block text-sm font-medium text-zinc-700">Purchase amount (EUR)
               <input type="text" inputMode="decimal" disabled={submitting || loadingCard} value={purchaseAmount} onChange={(e) => setPurchaseAmount(e.target.value)}
@@ -302,7 +320,7 @@ export default function MerchantScanner({ canAccessDashboard }: { canAccessDashb
               type="button"
               disabled={submitting || loadingCard || !active || !purchaseValid}
               onClick={() => void submit("earn", 1)}
-              className={`${btn} w-full bg-emerald-600 text-white`}
+              className={`${btn} brand-primary w-full`}
             >
               +1 Point
             </button>
@@ -317,20 +335,20 @@ export default function MerchantScanner({ canAccessDashboard }: { canAccessDashb
                 onChange={(e) => setCustomPoints(e.target.value)}
                 placeholder="Custom points"
                 aria-label="Custom points"
-                className="min-w-0 flex-1 rounded-xl border border-zinc-300 px-4 py-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                className="min-w-0 flex-1 rounded-xl border border-gray-200 px-4 py-3 text-base"
               />
               <button
                 type="button"
                 disabled={submitting || loadingCard || !active || !customValid || !purchaseValid}
                 onClick={() => void submit("earn", customValue)}
-                className={`${btn} bg-emerald-600 text-white`}
+                className={`${btn} brand-primary`}
               >
                 Add
               </button>
             </div>
           </section>
 
-          <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-zinc-200">
+          <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
             <h2 className="font-semibold text-zinc-900">Available vouchers</h2>
             {data.vouchers.length === 0 && <p className="text-sm text-zinc-500">No active vouchers.</p>}
             {data.vouchers.map((voucher) => (
@@ -338,12 +356,12 @@ export default function MerchantScanner({ canAccessDashboard }: { canAccessDashb
                 <div><p className="font-medium">{voucher.discount_type === "percent" ? `${voucher.discount_value}%` : `€${Number(voucher.discount_value).toFixed(2)}`} discount</p>
                   <p className="text-xs text-zinc-500">Expires {new Date(voucher.expires_at).toLocaleDateString()}</p></div>
                 <button disabled={submitting || loadingCard || !active} onClick={() => void redeemVoucher(voucher.id)}
-                  className={`${btn} shrink-0 bg-indigo-600 text-white`}>Redeem</button>
+                  className={`${btn} brand-secondary shrink-0`}>Redeem</button>
               </div>
             ))}
           </section>
 
-          <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-zinc-200">
+          <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
             <h2 className="font-semibold text-zinc-900">Rewards</h2>
             {data.rewards.length === 0 && <p className="text-sm text-zinc-500">No active rewards.</p>}
             {data.rewards.map((reward) => {
@@ -358,7 +376,7 @@ export default function MerchantScanner({ canAccessDashboard }: { canAccessDashb
                     type="button"
                     disabled={submitting || loadingCard || !active || !canRedeem}
                     onClick={() => void submit("redeem", -reward.points_required, reward.id)}
-                    className={`${btn} shrink-0 bg-indigo-600 text-white`}
+                    className={`${btn} brand-secondary shrink-0`}
                   >
                     Redeem
                   </button>
@@ -367,7 +385,7 @@ export default function MerchantScanner({ canAccessDashboard }: { canAccessDashb
             })}
           </section>
 
-          <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-zinc-200">
+          <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
             <h2 className="mb-3 font-semibold text-zinc-900">Recent activity</h2>
             {data.transactions.length === 0 ? (
               <p className="text-sm text-zinc-500">No transactions yet.</p>
@@ -390,6 +408,7 @@ export default function MerchantScanner({ canAccessDashboard }: { canAccessDashb
           </section>
         </>
       )}
+      </div>
     </main>
   );
 }

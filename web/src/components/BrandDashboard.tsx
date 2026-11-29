@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import MerchantDashboard from "@/components/MerchantDashboard";
+import RewardsQr from "@/components/brand/tailadmin/RewardsQr";
 import VoucherRules from "@/components/VoucherRules";
 import { CustomerAnalytics, AccountingLedger } from "@/components/BrandReports";
 import AppSidebar, { type Section } from "@/components/brand/tailadmin/AppSidebar";
@@ -148,6 +148,7 @@ export default function BrandDashboard({ ownerEmail }: { ownerEmail: string }) {
           <p className="px-6 pb-4 text-xs text-gray-500">Deactivation only removes access to this brand. Shared-account passwords cannot be reset here.</p>
           <div className="overflow-x-auto"><table className="w-full text-left"><thead className="border-y border-gray-100 bg-gray-50/70"><tr>{["Manager", "Assigned branch", "Status", "Actions"].map((x) => <th key={x} className={th}>{x}</th>)}</tr></thead><tbody className="divide-y divide-gray-100">{managers.map((item) => <ManagerRow key={item.id} manager={item} shops={shops} busy={busy} send={send} onReset={() => { setError(""); setResetManager(item); setResetPassword(""); setManagerOpen(true); }} />)}</tbody></table>{!managers.length && <p className="p-6 text-sm text-gray-500">No managers yet.</p>}</div>
         </section>
+        {section === "rewards" && <RewardsQr brand={brand} shops={shops} />}
         <div hidden={section !== "vouchers"}><VoucherRules /></div>
         <div hidden={section !== "customers"}><CustomerAnalytics shops={shops} /></div>
         <div hidden={section !== "accounting"}><AccountingLedger shops={shops} /></div>
@@ -173,7 +174,6 @@ export default function BrandDashboard({ ownerEmail }: { ownerEmail: string }) {
             {(["primary_color", "secondary_color"] as const).map((name) => <label key={name} className="text-sm font-medium capitalize text-gray-700">{name.replace("_", " ")}<input name={name} type="color" defaultValue={brand[name] || "#111827"} className="mt-2 block h-10 w-20" /></label>)}
             <label className="text-sm font-medium text-gray-700 sm:col-span-2">Upload logo (PNG, JPEG or WebP, max 2 MB)<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className={input} /></label><div className="sm:col-span-2"><button disabled={busy} className={primary}>Save settings</button></div>
           </form></div>
-          <details className={`${panel} p-6`}><summary className="cursor-pointer font-semibold">Rewards and sign-up QR</summary><MerchantDashboard brandToolsOnly /></details>
         </section>
       </main>
     </div>

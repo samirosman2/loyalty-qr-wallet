@@ -110,9 +110,13 @@ settings, branch and manager changes, point earns/redemptions, and merchant logi
 and logouts generate entries. Authentication performed
 outside the application's merchant login/logout routes is not automatically logged.
 
-The brand workspace groups administration into sidebar sections. Branch, manager
-and voucher-rule forms open in drawers; rewards and sign-up QR tools remain available
-under Brand Settings. The overview's spend and points graphic shows existing all-time
+The brand workspace groups administration into sidebar sections. Branch, manager,
+voucher-rule and reward forms open in drawers. The Rewards & QR section lists rewards
+across the brand; each new reward is recorded against a branch but can be redeemed
+at any branch. The sign-up QR uses an active branch's `/join/<shop-slug>` URL, so
+select the intended branch before copying or printing it. The scanner uses the active
+brand's logo and colors; managers remain limited to their assigned branch.
+The overview's spend and points graphic shows existing all-time
 totals, not a time series or calculated trend.
 
 ## Spend vouchers and purchase scans

@@ -7,7 +7,7 @@ import Icon from "./Icons";
 
 export const sections = [
   ["overview", "Overview"], ["branches", "Branches"], ["managers", "Shop Managers"],
-  ["vouchers", "Voucher Rules"], ["customers", "Customer Analytics"], ["accounting", "Accounting Ledger"],
+  ["rewards", "Rewards & QR"], ["vouchers", "Voucher Rules"], ["customers", "Customer Analytics"], ["accounting", "Accounting Ledger"],
   ["audit", "Audit Logs"], ["settings", "Brand Settings"],
 ] as const;
 export type Section = typeof sections[number][0];
