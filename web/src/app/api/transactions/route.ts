@@ -25,6 +25,7 @@ const STATUS_CODES: Record<string, number> = {
   invalid_purchase_amount: 400,
   purchase_details_required: 400,
   duplicate_bill_reference: 409,
+  receipt_reference_required: 400,
 };
 
 function fail(message: string, status: number) {
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
   const rawAmount = typeof body.purchaseAmount === "string" ? body.purchaseAmount.trim() :
     typeof body.purchaseAmount === "number" && Number.isFinite(body.purchaseAmount) ? String(body.purchaseAmount) : "";
   const billReference = typeof body.billReference === "string" ? body.billReference.trim() : "";
+  const receiptReference = typeof body.receiptReference === "string" ? body.receiptReference.trim() : "";
 
   if (!cardCode) return fail("cardCode is required.", 400);
   if (!TYPES.includes(type)) return fail("type must be earn, redeem or adjust.", 400);
@@ -62,6 +64,8 @@ export async function POST(request: Request) {
   if (Math.abs(pointsDelta) > 100000) return fail("pointsDelta is too large.", 400);
   if (type === "earn" && pointsDelta < 0) return fail("Earn requires a positive pointsDelta.", 400);
   if (type === "redeem" && pointsDelta > 0) return fail("Redeem requires a negative pointsDelta.", 400);
+  if (type === "redeem" && !receiptReference) return fail("Bill / receipt reference is required to redeem a reward", 400);
+  if (type === "redeem" && receiptReference.length > 200) return fail("Bill / receipt reference must be 200 characters or fewer.", 400);
   if (type === "earn" && (!suppliedKey || !/^(?:0|[1-9]\d{0,7})(?:\.\d{1,2})?$/.test(rawAmount) ||
       Number(rawAmount) <= 0 || !billReference || billReference.length > 200)) {
     return fail("A positive EUR purchase amount, bill reference and idempotency key are required.", 400);
@@ -113,6 +117,7 @@ export async function POST(request: Request) {
       p_note: note,
       p_purchase_amount: type === "earn" ? rawAmount : 0,
       p_bill_reference: type === "earn" ? billReference : null,
+      p_receipt_reference: type === "redeem" ? receiptReference : null,
     });
     if (error || !data) {
       console.error("[POST /api/transactions]", error);
@@ -168,6 +173,7 @@ export async function POST(request: Request) {
     p_idempotency_key: suppliedKey || crypto.randomUUID(),
     p_note: note ?? null,
     p_performed_by: user.id,
+    p_receipt_reference: type === "redeem" ? receiptReference : null,
   });
   if (error || !data) {
     console.error(error);

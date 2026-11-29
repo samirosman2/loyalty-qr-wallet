@@ -46,8 +46,9 @@ export interface ReportTransaction {
   branch_name: string;
   customer_name: string;
   customer_email: string | null;
-  card_code: string;
+  card_code: string | null;
   bill_reference: string | null;
+  receipt_reference: string | null;
   purchase_amount: string | null;
   currency: string | null;
   type: string;

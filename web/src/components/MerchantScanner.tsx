@@ -33,6 +33,8 @@ export default function MerchantScanner({ canAccessDashboard, brand }: { canAcce
   const [customPoints, setCustomPoints] = useState("");
   const [purchaseAmount, setPurchaseAmount] = useState("");
   const [billReference, setBillReference] = useState("");
+  const [receiptReference, setReceiptReference] = useState("");
+  const [redemption, setRedemption] = useState<{ kind: "reward"; reward: Reward } | { kind: "voucher"; voucher: CustomerVoucher } | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const submittingRef = useRef(false);
@@ -80,7 +82,7 @@ export default function MerchantScanner({ canAccessDashboard, brand }: { canAcce
         setMessage({ kind: "error", text: json.error ?? "Could not load card." });
       } else {
         if (loadedCodeRef.current !== trimmed) {
-          setPurchaseAmount(""); setBillReference(""); setCustomPoints("");
+          setPurchaseAmount(""); setBillReference(""); setCustomPoints(""); setReceiptReference(""); setRedemption(null);
         }
         loadedCodeRef.current = trimmed;
         setData(json as CardData);
@@ -140,12 +142,13 @@ export default function MerchantScanner({ canAccessDashboard, brand }: { canAcce
   useEffect(() => () => void stopScanner(), [stopScanner]);
 
   async function submit(type: "earn" | "redeem", pointsDelta: number, rewardId?: string) {
-    if (!data || submittingRef.current) return;
+    if (!data || submittingRef.current || (type === "redeem" && !receiptReference.trim())) return;
     const amount = purchaseAmount.trim().replace(",", ".");
     const bill = billReference.trim();
     const payload = {
       cardCode: data.card.card_code, shopId, type, pointsDelta, rewardId,
       ...(type === "earn" ? { purchaseAmount: amount, billReference: bill } : {}),
+      ...(type === "redeem" ? { receiptReference: receiptReference.trim() } : {}),
     };
     const signature = JSON.stringify(payload);
     if (pendingRef.current?.signature !== signature) pendingRef.current = { signature, key: crypto.randomUUID() };
@@ -174,6 +177,7 @@ export default function MerchantScanner({ canAccessDashboard, brand }: { canAcce
           text: type === "earn" ? `Purchase recorded: ${pointsDelta} point(s).${issued ? ` ${issued} voucher${issued === 1 ? "" : "s"} issued!` : ""}` : "Reward redeemed.",
         });
         if (type === "earn") { setPurchaseAmount(""); setBillReference(""); setCustomPoints(""); }
+        else { setReceiptReference(""); setRedemption(null); }
       } else {
         if (res.status < 500) pendingRef.current = null;
         setMessage({ kind: "error", text: describeError(json.status, json.error) });
@@ -188,19 +192,20 @@ export default function MerchantScanner({ canAccessDashboard, brand }: { canAcce
   }
 
   async function redeemVoucher(voucherId: string) {
-    if (!data || submittingRef.current) return;
+    if (!data || submittingRef.current || !receiptReference.trim()) return;
     submittingRef.current = true;
     setSubmitting(true);
     setMessage(null);
     try {
       const response = await fetch("/api/vouchers/redeem", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cardCode: data.card.card_code, shopId, voucherId }),
+        body: JSON.stringify({ cardCode: data.card.card_code, shopId, voucherId, receiptReference: receiptReference.trim() }),
       });
       if (response.status === 401) { router.replace("/merchant/login"); return; }
       const result = await response.json();
       setMessage(response.ok ? { kind: "ok", text: "Voucher redeemed." } :
         { kind: "error", text: describeError(result.status, result.error) });
+      if (response.ok && result.status === "success") { setReceiptReference(""); setRedemption(null); }
       await loadCard(data.card.card_code, true);
     } catch {
       setMessage({ kind: "error", text: "Network error. Reload the card to check voucher status before retrying." });
@@ -242,7 +247,7 @@ export default function MerchantScanner({ canAccessDashboard, brand }: { canAcce
         {canAccessDashboard ? <label htmlFor="active-branch" className="block text-sm font-medium text-zinc-700">Active branch</label> :
           <p className="block text-sm font-medium text-zinc-700">Active branch</p>}
         {canAccessDashboard ? <select id="active-branch" value={shopId} disabled={scanning || loadingCard || submitting || shops.length === 0}
-          onChange={(event) => { setShopId(event.target.value); setData(null); setMessage(null); loadedCodeRef.current = null; }}
+          onChange={(event) => { setShopId(event.target.value); setData(null); setMessage(null); setReceiptReference(""); setRedemption(null); loadedCodeRef.current = null; }}
           className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-base">
           {shops.length === 0 && <option value="">No active branches available</option>}
           {shops.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}</option>)}
@@ -355,10 +360,13 @@ export default function MerchantScanner({ canAccessDashboard, brand }: { canAcce
               <div key={voucher.id} className="flex items-center justify-between gap-3">
                 <div><p className="font-medium">{voucher.discount_type === "percent" ? `${voucher.discount_value}%` : `€${Number(voucher.discount_value).toFixed(2)}`} discount</p>
                   <p className="text-xs text-zinc-500">Expires {new Date(voucher.expires_at).toLocaleDateString()}</p></div>
-                <button disabled={submitting || loadingCard || !active} onClick={() => void redeemVoucher(voucher.id)}
+                <button disabled={submitting || loadingCard || !active} onClick={() => { setReceiptReference(""); setRedemption({ kind: "voucher", voucher }); }}
                   className={`${btn} brand-secondary shrink-0`}>Redeem</button>
               </div>
             ))}
+            {redemption?.kind === "voucher" && <RedemptionConfirmation label={redemption.voucher.discount_type === "percent" ? `${redemption.voucher.discount_value}% discount voucher` : `€${Number(redemption.voucher.discount_value).toFixed(2)} discount voucher`} receipt={receiptReference} setReceipt={setReceiptReference}
+              busy={submitting || loadingCard} unavailable={!active} onCancel={() => { setReceiptReference(""); setRedemption(null); }}
+              onConfirm={() => void redeemVoucher(redemption.voucher.id)} />}
           </section>
 
           <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
@@ -375,7 +383,7 @@ export default function MerchantScanner({ canAccessDashboard, brand }: { canAcce
                   <button
                     type="button"
                     disabled={submitting || loadingCard || !active || !canRedeem}
-                    onClick={() => void submit("redeem", -reward.points_required, reward.id)}
+                    onClick={() => { setReceiptReference(""); setRedemption({ kind: "reward", reward }); }}
                     className={`${btn} brand-secondary shrink-0`}
                   >
                     Redeem
@@ -383,6 +391,10 @@ export default function MerchantScanner({ canAccessDashboard, brand }: { canAcce
                 </div>
               );
             })}
+            {redemption?.kind === "reward" && <RedemptionConfirmation label={redemption.reward.title} receipt={receiptReference} setReceipt={setReceiptReference}
+              busy={submitting || loadingCard} unavailable={!active || data.card.points_balance < redemption.reward.points_required}
+              onCancel={() => { setReceiptReference(""); setRedemption(null); }}
+              onConfirm={() => void submit("redeem", -redemption.reward.points_required, redemption.reward.id)} />}
           </section>
 
           <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
@@ -413,6 +425,25 @@ export default function MerchantScanner({ canAccessDashboard, brand }: { canAcce
   );
 }
 
+function RedemptionConfirmation({ label, receipt, setReceipt, busy, unavailable = false, onCancel, onConfirm }: {
+  label: string; receipt: string; setReceipt: (value: string) => void; busy: boolean; unavailable?: boolean; onCancel: () => void; onConfirm: () => void;
+}) {
+  const valid = receipt.trim().length > 0;
+  return <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
+    <p className="text-sm font-semibold text-gray-900">Redeem: {label}</p>
+    <label className="block text-sm font-medium text-gray-700">Bill / Receipt Reference *
+      <input value={receipt} onChange={(event) => setReceipt(event.target.value)} maxLength={200} disabled={busy}
+        placeholder="e.g. Receipt #1042 or POS-8841" required aria-invalid={!valid} aria-describedby={!valid ? "redemption-receipt-help" : undefined}
+        className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base" />
+    </label>
+    {!valid && <p id="redemption-receipt-help" className="text-sm text-red-700">Bill / receipt reference is required to redeem a reward.</p>}
+    <div className="flex gap-2">
+      <button type="button" disabled={busy || unavailable || !valid} onClick={onConfirm} className="brand-secondary flex-1 rounded-xl border border-gray-300 px-4 py-3 text-sm font-semibold disabled:opacity-50">Confirm Redeem</button>
+      <button type="button" disabled={busy} onClick={onCancel} className="rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-700 disabled:opacity-50">Cancel</button>
+    </div>
+  </div>;
+}
+
 function describeError(status?: string, fallback?: string) {
   switch (status) {
     case "insufficient_points":
@@ -431,6 +462,8 @@ function describeError(status?: string, fallback?: string) {
       return "This branch is not active.";
     case "duplicate_bill_reference":
       return "This receipt was already recorded at this branch.";
+    case "receipt_reference_required":
+      return "Bill / receipt reference is required to redeem a reward.";
     case "purchase_details_required":
     case "invalid_purchase_amount":
       return "Enter a valid purchase amount and bill reference.";

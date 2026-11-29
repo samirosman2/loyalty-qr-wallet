@@ -66,6 +66,7 @@ export interface PointTransaction {
   created_at: string;
   purchase_amount: number | null;
   bill_reference: string | null;
+  receipt_reference: string | null;
 }
 
 export interface CustomerVoucher {
@@ -99,6 +100,8 @@ export type ProcessLoyaltyTransactionStatus =
   | "card_not_active"
   | "insufficient_points"
   | "invalid_type"
+  | "invalid_reward"
+  | "receipt_reference_required"
   | "idempotency_conflict";
 
 export interface ProcessLoyaltyTransactionResult {

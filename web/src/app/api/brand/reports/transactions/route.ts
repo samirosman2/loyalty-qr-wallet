@@ -10,10 +10,10 @@ function csvText(value: string | null): string {
 }
 
 function csv(rows: ReportTransaction[]): string {
-  const header = ["Timestamp (UTC)", "Branch", "Customer", "Email", "Card code", "Bill reference", "Purchase amount", "Currency", "Transaction type", "Points delta", "Processed by"];
+  const header = ["Timestamp (UTC)", "Branch", "Customer", "Email", "Card code", "Bill reference", "Receipt Ref", "Purchase amount", "Currency", "Transaction type", "Points delta", "Processed by"];
   return "\uFEFF" + [header.map(csvText).join(";"), ...rows.map((row) => [
     csvText(row.created_at), csvText(row.branch_name), csvText(row.customer_name), csvText(row.customer_email),
-    csvText(row.card_code), csvText(row.bill_reference), row.purchase_amount === null ? "" : row.purchase_amount.replace(".", ","),
+    csvText(row.card_code), csvText(row.bill_reference), csvText(row.receipt_reference), row.purchase_amount === null ? "" : row.purchase_amount.replace(".", ","),
     csvText(row.currency), csvText(row.type), String(row.points_delta), csvText(row.processed_by ?? row.performed_by),
   ].join(";"))].join("\r\n") + "\r\n";
 }
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     const { shop, from, to, page } = reportFilters(params);
     const type = params.get("type") || null;
     const format = params.get("format");
-    if ((type && !["earn", "redeem", "adjust"].includes(type)) || (format && format !== "csv")) throw new ReportFilterError("Invalid transaction filters.");
+    if ((type && !["earn", "redeem", "voucher_redeem", "adjust"].includes(type)) || (format && format !== "csv")) throw new ReportFilterError("Invalid transaction filters.");
     const { data, error } = await createSupabaseAdminClient().rpc("slice2e_transactions", {
       p_brand_id: access.brandId, p_user_id: access.user.id, p_shop_id: shop, p_from: from, p_to: to,
       p_bill: textFilter(params.get("bill_reference")), p_type: type, p_page: page, p_limit: 50, p_export: format === "csv",

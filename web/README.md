@@ -134,9 +134,7 @@ than trusting the device clock.
 Active rules evaluate brand-wide EUR purchases in their rolling window and issue at
 most one voucher per customer and rule in that window, including already redeemed
 or expired vouchers. Issuance and redemption are transactional and audited; only
-active, unexpired vouchers can be redeemed. The eight-argument legacy brand scan
-RPC still supports reward redemption but no longer accepts earn scans without
-purchase details. The customer card is public to anyone with its URL: voucher
+active, unexpired vouchers can be redeemed. The customer card is public to anyone with its URL: voucher
 discounts, status and expiry are visible there, but voucher codes are not shown.
 
 ## Customer and accounting reports
@@ -163,6 +161,22 @@ are UTC, retaining database microseconds. The accounting ledger includes all poi
 transaction types and displays the recorded currency and nullable amount; historical
 records without purchase details are not invented. Processed-by email is the current
 Auth email when available, falling back to the recorded user ID.
+
+## Redemption receipt references
+
+Apply [`slice2g_redemption_receipt_ref.sql`](../slice2g_redemption_receipt_ref.sql)
+after Slice 2F and before deploying these application changes. Reward and voucher
+redemptions require a trimmed, non-empty bill / receipt reference of at most 200
+characters. It is stored separately from purchase `bill_reference` and included
+in the redemption audit metadata. Older RPC overloads cannot redeem without a
+reference; callers must use the new receipt-aware overloads.
+
+Existing redemption rows without references remain unchanged. The new constraints
+apply to new or updated rows, so a historical redemption may need a reference
+before it can be updated. Accounting includes voucher redemptions as separate
+`voucher_redeem` rows with no purchase amount and zero points; historical voucher
+card and actor details may be unavailable. The bill reference filter searches both
+purchase bill and redemption receipt references, and the CSV includes `Receipt Ref`.
 
 CSV exports use the applied transaction filters, include all matches in one database
 snapshot, and use UTF-8 BOM, semicolon delimiters, decimal commas, quoting, and
