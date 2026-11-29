@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/supabase/auth-server";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { canScanShop } from "@/lib/brand-access";
+import { eurAmount } from "@/lib/amount";
 import type {
   LoyaltyCard,
   Shop,
@@ -26,6 +27,7 @@ const STATUS_CODES: Record<string, number> = {
   purchase_details_required: 400,
   duplicate_bill_reference: 409,
   receipt_reference_required: 400,
+  invalid_discount_amount: 400,
 };
 
 function fail(message: string, status: number) {
@@ -55,6 +57,7 @@ export async function POST(request: Request) {
     typeof body.purchaseAmount === "number" && Number.isFinite(body.purchaseAmount) ? String(body.purchaseAmount) : "";
   const billReference = typeof body.billReference === "string" ? body.billReference.trim() : "";
   const receiptReference = typeof body.receiptReference === "string" ? body.receiptReference.trim() : "";
+  const discountAmount = eurAmount(body.discountAmountEur);
 
   if (!cardCode) return fail("cardCode is required.", 400);
   if (!TYPES.includes(type)) return fail("type must be earn, redeem or adjust.", 400);
@@ -66,6 +69,8 @@ export async function POST(request: Request) {
   if (type === "redeem" && pointsDelta > 0) return fail("Redeem requires a negative pointsDelta.", 400);
   if (type === "redeem" && !receiptReference) return fail("Bill / receipt reference is required to redeem a reward", 400);
   if (type === "redeem" && receiptReference.length > 200) return fail("Bill / receipt reference must be 200 characters or fewer.", 400);
+  if (type === "redeem" && discountAmount === null) return fail("Enter the actual discount amount in EUR.", 400);
+  if (type !== "redeem" && body.discountAmountEur != null) return fail("Discount amount applies only to redemptions.", 400);
   if (type === "earn" && (!suppliedKey || !/^(?:0|[1-9]\d{0,7})(?:\.\d{1,2})?$/.test(rawAmount) ||
       Number(rawAmount) <= 0 || !billReference || billReference.length > 200)) {
     return fail("A positive EUR purchase amount, bill reference and idempotency key are required.", 400);
@@ -106,7 +111,7 @@ export async function POST(request: Request) {
 
   if (shop.brand_id) {
     if (!suppliedKey) return fail("idempotencyKey is required.", 400);
-    const { data, error } = await supabase.rpc("process_brand_scan", {
+    const { data, error } = await supabase.rpc("slice2h_brand_scan", {
       p_user_id: user.id,
       p_shop_id: shop.id,
       p_card_code: cardCode,
@@ -118,6 +123,7 @@ export async function POST(request: Request) {
       p_purchase_amount: type === "earn" ? rawAmount : 0,
       p_bill_reference: type === "earn" ? billReference : null,
       p_receipt_reference: type === "redeem" ? receiptReference : null,
+      p_discount_amount_eur: type === "redeem" ? discountAmount : null,
     });
     if (error || !data) {
       console.error("[POST /api/transactions]", error);
@@ -165,7 +171,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const { data, error } = await supabase.rpc("process_loyalty_transaction", {
+  const { data, error } = await supabase.rpc("slice2h_loyalty_transaction", {
     p_card_code: cardCode,
     p_type: type,
     p_points_delta: pointsDelta,
@@ -174,6 +180,7 @@ export async function POST(request: Request) {
     p_note: note ?? null,
     p_performed_by: user.id,
     p_receipt_reference: type === "redeem" ? receiptReference : null,
+    p_discount_amount_eur: type === "redeem" ? discountAmount : null,
   });
   if (error || !data) {
     console.error(error);

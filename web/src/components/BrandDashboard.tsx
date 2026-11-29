@@ -9,6 +9,7 @@ import AppHeader from "@/components/brand/tailadmin/AppHeader";
 import Drawer from "@/components/brand/tailadmin/Drawer";
 import Icon from "@/components/brand/tailadmin/Icons";
 import { contrastingText } from "@/lib/brand-style";
+import OverviewCharts from "@/components/brand/tailadmin/OverviewCharts";
 
 type Branch = { id: string; name: string; slug: string; branch_code: string | null; address: string | null; is_active: boolean; manager_count: number };
 type Manager = { id: string; user_id: string; email: string; assigned_shop_id: string; is_active: boolean };
@@ -116,7 +117,6 @@ export default function BrandDashboard({ ownerEmail }: { ownerEmail: string }) {
     { title: "Total revenue", value: revenue, detail: "Recorded EUR purchases", icon: "accounting", period: "All time" },
     { title: "Points & vouchers", value: data.points_issued.toLocaleString(), detail: `${data.points_redeemed.toLocaleString()} redeemed · ${data.active_vouchers.toLocaleString()} active vouchers`, icon: "vouchers", period: "All time + current" },
   ];
-  const pointsMax = Math.max(data.points_issued, data.points_redeemed, 1);
   return <div className="brand-shell min-h-dvh" style={theme}>
     <AppSidebar brand={brand} active={section} onSelect={setSection} collapsed={collapsed} mobileOpen={mobileOpen} closeMobile={() => setMobileOpen(false)} />
     <div className={`min-h-dvh transition-[margin] duration-200 ${collapsed ? "lg:ml-[84px]" : "lg:ml-[280px]"}`}>
@@ -129,13 +129,8 @@ export default function BrandDashboard({ ownerEmail }: { ownerEmail: string }) {
           <section aria-label="Brand performance" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {metrics.map((metric) => <div key={metric.title} className={`${panel} p-6`}><div className="flex items-start justify-between"><div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100" style={{ color: "var(--brand-primary)" }}><Icon name={metric.icon} /></div><span className="rounded-full bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-500">{metric.period}</span></div><p className="mt-5 text-sm text-gray-500">{metric.title}</p><p className="mt-1 text-2xl font-semibold tracking-tight text-gray-900 tabular-nums">{metric.value}</p><p className="mt-2 text-xs text-gray-500">{metric.detail}</p></div>)}
           </section>
-          <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr]">
-            <section className={`${panel} p-6`}><div className="flex items-start justify-between"><div><h2 className="font-semibold text-gray-900">Spend &amp; points activity</h2><p className="mt-1 text-sm text-gray-500">All-time program summary</p></div><span className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600">All branches</span></div>
-              <div className="mt-7 rounded-xl bg-gray-50 p-5"><p className="text-sm text-gray-500">Recorded revenue</p><p className="mt-1 text-3xl font-semibold tabular-nums">{revenue}</p><p className="mt-2 text-xs text-gray-500">EUR purchases recorded at your branches</p></div>
-              <div className="mt-6 space-y-5">{([["Points issued", data.points_issued, color], ["Points redeemed", data.points_redeemed, secondaryColor]] as const).map(([label, value, bar]) => <div key={label}><div className="mb-2 flex justify-between text-sm"><span className="text-gray-600">{label}</span><span className="font-semibold tabular-nums">{value.toLocaleString()}</span></div><div className="h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, value / pointsMax * 100))}%`, backgroundColor: bar }} /></div></div>)}</div>
-            </section>
-            <section className={panel}><div className="flex items-center justify-between border-b border-gray-100 p-6"><div><h2 className="font-semibold">Recent activity</h2><p className="mt-1 text-sm text-gray-500">Latest security and program events</p></div><button onClick={() => setSection("audit")} className="text-sm font-semibold" style={{ color: "var(--brand-secondary)" }}>View all</button></div><ul className="divide-y divide-gray-100">{recent.map((log) => <li key={log.id} className="flex gap-3 px-6 py-4"><span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: "var(--brand-secondary)" }} /><div className="min-w-0"><p className="text-sm font-medium text-gray-800">{log.event_type.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-gray-500">{shops.find((s) => s.id === log.shop_id)?.name ?? "Brand"} · {new Date(log.created_at).toLocaleString()}</p></div></li>)}</ul>{!recent.length && <p className="p-6 text-sm text-gray-500">No activity yet.</p>}</section>
-          </div>
+          {section === "overview" && <OverviewCharts primary={color} secondary={secondaryColor} issued={data.points_issued} redeemed={data.points_redeemed} />}
+          <section className={panel}><div className="flex items-center justify-between border-b border-gray-100 p-6"><div><h2 className="font-semibold">Recent activity</h2><p className="mt-1 text-sm text-gray-500">Latest security and program events</p></div><button onClick={() => setSection("audit")} className="text-sm font-semibold" style={{ color: "var(--brand-secondary)" }}>View all</button></div><ul className="divide-y divide-gray-100">{recent.map((log) => <li key={log.id} className="flex gap-3 px-6 py-4"><span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: "var(--brand-secondary)" }} /><div className="min-w-0"><p className="text-sm font-medium text-gray-800">{log.event_type.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-gray-500">{shops.find((s) => s.id === log.shop_id)?.name ?? "Brand"} · {new Date(log.created_at).toLocaleString()}</p></div></li>)}</ul>{!recent.length && <p className="p-6 text-sm text-gray-500">No activity yet.</p>}</section>
         </div>
 
         <section hidden={section !== "branches"} className={panel}>

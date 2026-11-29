@@ -116,8 +116,7 @@ across the brand; each new reward is recorded against a branch but can be redeem
 at any branch. The sign-up QR uses an active branch's `/join/<shop-slug>` URL, so
 select the intended branch before copying or printing it. The scanner uses the active
 brand's logo and colors; managers remain limited to their assigned branch.
-The overview's spend and points graphic shows existing all-time
-totals, not a time series or calculated trend.
+The overview charts are based on recorded transactions, not card lookup attempts.
 
 ## Spend vouchers and purchase scans
 
@@ -177,6 +176,26 @@ before it can be updated. Accounting includes voucher redemptions as separate
 `voucher_redeem` rows with no purchase amount and zero points; historical voucher
 card and actor details may be unavailable. The bill reference filter searches both
 purchase bill and redemption receipt references, and the CSV includes `Receipt Ref`.
+
+## Overview charts and discount capture
+
+Apply [`slice2h_overview_analytics.sql`](../slice2h_overview_analytics.sql) after
+Slice 2G before deploying this version. Redemption now requires staff to enter the
+actual EUR discount applied at checkout (zero is allowed); this is not inferred from
+a voucher's fixed or percentage rule. It is stored atomically with the redemption.
+Older RPCs do not collect an amount; historical or legacy redemptions without one
+remain unknown, and affected chart periods show gaps rather than a fabricated total.
+
+The spend chart shows EUR earn purchases and recorded reward and voucher discounts
+in the last 30 UTC days, 12 UTC weeks (Monday start), or 12 UTC months. The branch
+card counts recorded point transactions, not card lookups or voucher-only scans.
+Retention uses each customer's earliest card creation date within the brand as the
+join date, because customer records are shared across brands. Distinct UTC dates
+with point transactions are visits; a repeat is a second or later date. Overall
+retention divides repeat visitors by customers with a recorded visit. Each monthly
+cohort cell divides customers with a repeat visit in that month by the cohort size;
+future months are not counted. The trend compares the latest two cohorts with a
+completed second month. Small cohorts should be interpreted with care.
 
 CSV exports use the applied transaction filters, include all matches in one database
 snapshot, and use UTF-8 BOM, semicolon delimiters, decimal commas, quoting, and
