@@ -16,6 +16,8 @@ const paths: Record<string, ReactNode> = {
   scan: <path d="M4 9V5h4m8 0h4v4M4 15v4h4m8 0h4v-4M7 12h10" />,
   switch: <path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" />,
   arrow: <path d="m9 18 6-6-6-6" />,
+  moon: <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></>,
 };
 
 export default function Icon({ name, className = "h-5 w-5" }: { name: string; className?: string }) {

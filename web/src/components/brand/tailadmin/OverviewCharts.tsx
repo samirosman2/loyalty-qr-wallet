@@ -26,8 +26,8 @@ export default function OverviewCharts({ primary, secondary, issued, redeemed }:
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
-  if (error) return <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6 text-sm text-red-700">{error} <button type="button" onClick={() => void load()} className="underline">Retry</button></div>;
-  if (!data) return <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500" role="status">Loading overview charts…</div>;
+  if (error) return <div role="alert" className="rounded-2xl border border-red-100 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-6 text-sm text-red-700 dark:text-red-300">{error} <button type="button" onClick={() => void load()} className="underline">Retry</button></div>;
+  if (!data) return <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 text-sm text-gray-500 dark:text-gray-400" role="status">Loading overview charts…</div>;
   return <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
     <div className="xl:col-span-12"><SpendBreakdownChart series={data.series} primary={primary} secondary={secondary} /></div>
     <div className="xl:col-span-6"><RetentionMatrixChart cohorts={data.cohorts} visited={data.visited_customers} repeat={data.repeat_customers} primary={primary} /></div>

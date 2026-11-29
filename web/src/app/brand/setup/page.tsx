@@ -25,5 +25,5 @@ async function SetupContent() {
 }
 
 export default function SetupPage() {
-  return <Suspense fallback={<main className="min-h-dvh bg-zinc-50" />}><SetupContent /></Suspense>;
+  return <Suspense fallback={<main className="min-h-dvh bg-gray-50 dark:bg-gray-950" />}><SetupContent /></Suspense>;
 }

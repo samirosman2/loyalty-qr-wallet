@@ -118,6 +118,11 @@ select the intended branch before copying or printing it. The scanner uses the a
 brand's logo and colors; managers remain limited to their assigned branch.
 The overview charts are based on recorded transactions, not card lookup attempts.
 
+The brand dashboard, setup, and POS scanner share a light/dark theme toggle.
+The default is light; the preference is saved in browser local storage and
+synchronized across tabs. If browser storage is unavailable, the selection
+applies only to the current page.
+
 ## Spend vouchers and purchase scans
 
 Apply [`slice2d_spend_vouchers.sql`](../slice2d_spend_vouchers.sql) after Slice 2C,

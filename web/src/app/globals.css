@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --background: #ffffff;
@@ -25,9 +26,24 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+.dark body {
+  background: #030712;
+}
+
 .brand-shell {
   color: #101828;
   background: #f9fafb;
+  color-scheme: light;
+  --brand-secondary-text: var(--brand-secondary);
+  --chart-track: #e5e7eb;
+}
+
+.dark .brand-shell {
+  color: #f9fafb;
+  background: #030712;
+  color-scheme: dark;
+  --brand-secondary-text: color-mix(in srgb, var(--brand-secondary) 60%, white);
+  --chart-track: #374151;
 }
 
 .brand-shell .brand-primary {
@@ -65,8 +81,25 @@ body {
   background: #f9fafb;
 }
 
+.dark .brand-shell .brand-report table th {
+  color: #9ca3af;
+  background: #1f2937;
+}
+
+.dark .brand-shell .brand-report tbody tr:hover {
+  background: rgb(31 41 55 / 40%);
+}
+
+.cohort-matrix {
+  --cohort-accent: var(--cohort-color);
+}
+
+.dark .cohort-matrix {
+  --cohort-accent: color-mix(in srgb, var(--cohort-color) 45%, white);
+}
+
 .brand-shell .brand-report :is(button.text-indigo-700, button.text-indigo-700:hover) {
-  color: var(--brand-secondary);
+  color: var(--brand-secondary-text);
 }
 
 @media print {
@@ -83,5 +116,11 @@ body {
     width: 100%;
     border: 0;
     box-shadow: none;
+    background: white !important;
+    color: #111827 !important;
+  }
+  .rewards-qr-print * {
+    color: #111827 !important;
+    background-color: transparent !important;
   }
 }

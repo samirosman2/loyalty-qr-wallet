@@ -17,5 +17,5 @@ async function DashboardContent() {
 }
 
 export default function BrandDashboardPage() {
-  return <Suspense fallback={<main className="min-h-dvh bg-zinc-50" />}><DashboardContent /></Suspense>;
+  return <Suspense fallback={<main className="min-h-dvh bg-gray-50 dark:bg-gray-950" />}><DashboardContent /></Suspense>;
 }

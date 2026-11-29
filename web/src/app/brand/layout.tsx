@@ -15,5 +15,5 @@ async function OwnerOnly({ children }: { children: React.ReactNode }) {
 }
 
 export default function BrandLayout({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<main className="min-h-dvh bg-zinc-50" />}><OwnerOnly>{children}</OwnerOnly></Suspense>;
+  return <Suspense fallback={<main className="min-h-dvh bg-gray-50 dark:bg-gray-950" />}><OwnerOnly>{children}</OwnerOnly></Suspense>;
 }

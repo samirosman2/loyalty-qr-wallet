@@ -24,7 +24,7 @@ async function ProtectedScanner() {
 
 export default function MerchantScanPage() {
   return (
-    <Suspense fallback={<main className="min-h-dvh bg-zinc-50" />}>
+    <Suspense fallback={<main className="min-h-dvh bg-gray-50 dark:bg-gray-950" />}>
       <ProtectedScanner />
     </Suspense>
   );
